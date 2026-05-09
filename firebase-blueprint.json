@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "NewsItem": {
+      "title": "News Item",
+      "description": "A single news item summarized by AI.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "sourceUrl": { "type": "string", "format": "uri" },
+        "category": { "type": "string" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "imageUrl": { "type": "string", "format": "uri" }
+      },
+      "required": ["title", "summary", "sourceUrl", "publishedAt"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "A user subscribed to the newsletter.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "subscribedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "subscribedAt"]
+    },
+    "AppSetting": {
+      "title": "App Setting",
+      "description": "Configuration for the automated newsroom.",
+      "type": "object",
+      "properties": {
+        "niche": { "type": "string" },
+        "lastSyncAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["niche"]
+    },
+    "DeFiProtocol": {
+      "title": "DeFi Protocol",
+      "description": "Snapshot of a DeFi protocol's state.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tvl": { "type": "string" },
+        "risk": { "type": "string" },
+        "bias": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tvl", "risk", "bias", "updatedAt"]
+    },
+    "YieldAsset": {
+      "title": "Yield Asset",
+      "description": "A current yield opportunity.",
+      "type": "object",
+      "properties": {
+        "asset": { "type": "string" },
+        "venue": { "type": "string" },
+        "yield": { "type": "string" },
+        "type": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["asset", "venue", "yield", "type", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "news": {
+      "schema": "NewsItem",
+      "description": "Collection of summarized news items."
+    },
+    "subscribers": {
+      "schema": "Subscriber",
+      "description": "Collection of newsletter subscribers."
+    },
+    "settings": {
+      "schema": "AppSetting",
+      "description": "Global app settings."
+    },
+    "defi": {
+      "schema": "DeFiProtocol",
+      "description": "Collection of DeFi protocol snapshots."
+    },
+    "yields": {
+      "schema": "YieldAsset",
+      "description": "Collection of current yield opportunities."
+    }
+  }
+}

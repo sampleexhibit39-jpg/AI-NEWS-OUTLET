@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ------------------------------------------------------------
+    // 0. Global Safety Net & Helpers
+    // ------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == "sampleexhibit39@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ------------------------------------------------------------
+    // 1. News Items
+    // ------------------------------------------------------------
+    function isValidNewsItem(data) {
+      return data.keys().hasAll(['title', 'summary', 'sourceUrl', 'publishedAt']) &&
+             data.keys().size() <= 6 && // Max 6 fields (including optional imageUrl)
+             data.title is string && data.title.size() <= 500 &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             data.sourceUrl is string && data.sourceUrl.size() <= 2048 &&
+             data.publishedAt is timestamp;
+    }
+
+    match /news/{newsId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(newsId) && isValidNewsItem(incoming()) && incoming().publishedAt == request.time;
+      allow update: if isAdmin() && isValidNewsItem(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------
+    // 2. Subscribers
+    // ------------------------------------------------------------
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'subscribedAt']) &&
+             data.keys().size() == 2 &&
+             data.email is string && data.email.size() <= 256 &&
+             data.email.matches('^[^@]+@[^@]+\\.[^@]+$') &&
+             data.subscribedAt is timestamp;
+    }
+
+    match /subscribers/{subId} {
+      allow create: if isValidId(subId) && isValidSubscriber(incoming()) && incoming().subscribedAt == request.time;
+      allow read: if isAdmin(); // Only admins can see who's on the list
+    }
+
+    // ------------------------------------------------------------
+    // 3. Settings
+    // ------------------------------------------------------------
+    function isValidSetting(data) {
+      return data.keys().hasAll(['niche']) &&
+             data.niche is string && data.niche.size() <= 100 &&
+             (!data.keys().hasAny(['lastSyncAt']) || data.lastSyncAt is timestamp);
+    }
+
+    match /settings/{settingId} {
+      allow get: if true;
+      allow write: if isAdmin() && isValidSetting(incoming());
+    }
+
+    // ------------------------------------------------------------
+    // 4. DeFi Pulse
+    // ------------------------------------------------------------
+    function isValidDeFiProtocol(data) {
+      return data.keys().hasAll(['name', 'tvl', 'risk', 'bias', 'updatedAt']) &&
+             data.name is string && data.tvl is string &&
+             data.risk is string && data.bias is string &&
+             data.updatedAt is timestamp;
+    }
+
+    match /defi/{protocolId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidDeFiProtocol(incoming());
+    }
+
+    // ------------------------------------------------------------
+    // 5. Yields
+    // ------------------------------------------------------------
+    function isValidYieldAsset(data) {
+      return data.keys().hasAll(['asset', 'venue', 'yield', 'type', 'updatedAt']) &&
+             data.asset is string && data.venue is string &&
+             data.yield is string && data.type is string &&
+             data.updatedAt is timestamp;
+    }
+
+    match /yields/{yieldId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidYieldAsset(incoming());
+    }
+
+    // ------------------------------------------------------------
+    // 6. Admins (Special collection)
+    // ------------------------------------------------------------
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && request.auth.uid == adminId;
+    }
+  }
+}
